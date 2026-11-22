@@ -56,3 +56,6 @@ h2{font-size:16px;margin:0 0 10px}
 
 .langbar{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));inset-inline-end:14px;z-index:5}
 .langbar select{padding:8px 10px;border-radius:12px;font-size:13px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+
+.sh{font-size:14px;margin:4px 0 10px}
+.sep{border:0;height:1px;background:var(--line);margin:18px 0}

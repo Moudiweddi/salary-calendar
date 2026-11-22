@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Salary Calendar v3.4</title>
+<title>Salary Calendar v3.5</title>
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b1020">
@@ -20,7 +20,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;min-height:100%}
 body{font-family:system-ui,-apple-system,"Noto Sans TC","Noto Sans Arabic",sans-serif;background:var(--bg);color:var(--ink);padding-top:env(safe-area-inset-top,0px);overflow-x:hidden}
-body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(60vmax 60vmax at 10% -10%,rgba(91,108,255,.35),transparent 60%),radial-gradient(50vmax 50vmax at 100% 20%,rgba(155,92,255,.28),transparent 60%),radial-gradient(40vmax 40vmax at 40% 110%,rgba(16,185,129,.2),transparent 60%)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(60vmax 60vmax at 10% -10%,color-mix(in srgb,var(--primary) 35%,transparent),transparent 60%),radial-gradient(50vmax 50vmax at 100% 20%,color-mix(in srgb,var(--primary2) 28%,transparent),transparent 60%),radial-gradient(40vmax 40vmax at 40% 110%,rgba(16,185,129,.2),transparent 60%)}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:10px 14px;font-weight:600;transition:transform .12s,background .2s}
 button:active{transform:scale(.96)}
@@ -77,7 +77,7 @@ main{padding:14px 14px calc(92px + env(safe-area-inset-bottom,0px));display:grid
 .wd{text-align:center;font-size:11px;color:var(--muted);padding:4px 0;font-weight:700}
 .day{aspect-ratio:1/1;min-height:42px;border-radius:14px;background:var(--soft);border:1px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;gap:3px;font-weight:600;font-size:14px}
 .day.we{color:var(--muted)}
-.day.sel{border-color:var(--primary);box-shadow:0 0 0 3px rgba(91,108,255,.3)}
+.day.sel{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 35%,transparent)}
 .day.today{background:linear-gradient(135deg,var(--primary),var(--primary2));color:#fff}
 .day i{width:6px;height:6px;border-radius:50%}
 .day small{font-size:9px;font-weight:600;opacity:.8;line-height:1}
@@ -127,7 +127,27 @@ main{padding:14px 14px calc(92px + env(safe-area-inset-bottom,0px));display:grid
   .ov .wide{grid-column:1/-1}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== v3.5 ===== */
+.hero{background:linear-gradient(135deg,var(--primary),var(--primary2))}
+.day[style*="--c"]:not(.today){background:color-mix(in srgb,var(--c) 22%,transparent)}
+.day{animation:pop .3s both}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.day .ic{font-size:11px;line-height:1}
+.legend .ic{font-style:normal;margin-inline-end:4px}
+.bar div{animation:grow .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{height:0}}
+.bars.sm{gap:4px}.bars.sm .bar{min-width:0;font-size:8.5px;overflow:hidden;white-space:nowrap}.bars.sm .bar b{font-size:9px}
+.view.on>*{animation:in .45s both}.view.on>*:nth-child(2){animation-delay:.05s}.view.on>*:nth-child(3){animation-delay:.1s}.view.on>*:nth-child(4){animation-delay:.15s}
+.qa .row{display:flex;gap:8px;margin-top:10px}.qa select,.qa input[type=date]{flex:1;min-width:0}
+.empty{text-align:center}.empty p{margin:6px 0 12px}
+.swatches{display:flex;gap:12px;flex-wrap:wrap}
+.sw{width:34px;height:34px;border-radius:50%;padding:0;border:3px solid transparent}.sw.on{border-color:var(--ink)}
+.adjrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.adjrow input{flex:1;min-width:90px}
+.li button{padding:4px 10px}
+#diffTxt{margin-top:8px;font-weight:600}
 </style>
+<script src="theme.js?v=3.5"></script>
 <script>
 // Gate: no session means go to the login page (nothing of the app is shown)
 try{if(!sessionStorage.getItem('salarySess')){document.documentElement.style.display='none';location.replace('login.html')}}catch(e){location.replace('login.html')}
@@ -157,12 +177,16 @@ try{if(!sessionStorage.getItem('salarySess')){document.documentElement.style.dis
           <div>
             <div class="lbl">Estimated take-home</div>
             <div class="big num" id="net">NT$ 0</div>
-            <span class="chip" id="netNote">Approximate</span>
+            <span class="chip" id="netNote">Approximate</span> <span class="chip" id="vsPrev"></span>
           </div>
           <svg class="ring" viewBox="0 0 120 120" id="donut" aria-label="Pay mix"></svg>
         </div>
       </div>
       <div class="kpis" id="kpis"></div>
+      <div class="glass empty" id="emptyCard" style="display:none"><h2>Nothing logged in this period yet</h2><p class="muted">Tap below to add overtime, leave or a holiday.</p><button class="pri" onclick="go('cal')">Open calendar</button></div>
+      <div class="glass qa"><h2>Quick add</h2>
+        <div class="row"><input type="date" id="qd"><select id="qt" onchange="$('qh').style.display=TYPES[this.value][2]?'':'none'"></select></div>
+        <div class="row"><input id="qh" type="number" inputmode="decimal" step="0.5" min="0" max="16" value="1" style="width:90px"><button class="pri" style="flex:1" onclick="quickAdd()">Add</button></div></div>
       <div class="ov" style="display:grid;gap:14px">
         <div class="glass"><h2>Last 6 pay periods</h2><div class="bars" id="bars" dir="ltr"></div></div>
         <div class="glass"><h2>Annual leave</h2><div class="muted" id="leaveTxt"></div><div class="prog"><div id="leaveBar"></div></div>
@@ -181,7 +205,20 @@ try{if(!sessionStorage.getItem('salarySess')){document.documentElement.style.dis
     </section>
 
     <section class="view" id="v-brk">
+      <div class="glass"><h2>Summary of this period</h2><div class="list" id="sumList"></div></div>
+      <div class="glass"><h2>Check against your payslip</h2>
+        <input id="actual" type="number" inputmode="decimal" placeholder="NT$" onchange="setActual(this.value)" style="width:100%" aria-label="Amount you actually received (NT$)">
+        <div id="diffTxt"></div></div>
+      <div class="glass"><h2>Extra items this period</h2><p class="muted">Add allowances or deductions that are not in the settings. Use a minus sign for deductions.</p>
+        <div class="list" id="adjList"></div>
+        <div class="adjrow"><input id="adjName" placeholder="Name" maxlength="40"><input id="adjAmt" type="number" inputmode="decimal" placeholder="Amount"><button class="pri" onclick="addAdj()">Add</button></div></div>
       <div class="glass"><h2>How this period is calculated</h2><div class="list" id="brkList"></div><div id="brkNote"></div></div>
+    </section>
+
+    <section class="view" id="v-year">
+      <div class="kpis" id="yKpis"></div>
+      <div class="glass"><h2>Take-home per month</h2><div class="bars sm" id="yBars" dir="ltr"></div></div>
+      <div class="glass"><h2>Overtime and holiday pay per month</h2><div class="bars sm" id="yBars2" dir="ltr"></div></div>
     </section>
 
     <section class="view" id="v-set">
@@ -191,9 +228,19 @@ try{if(!sessionStorage.getItem('salarySess')){document.documentElement.style.dis
         <label>Monthly salary incl. meal (NT$) <input id="s_salary" type="number" inputmode="numeric" onchange="setS('salary',this.value)"></label>
         <label>Insurance per month (NT$) <input id="s_ins" type="number" inputmode="numeric" onchange="setS('insurance',this.value)"></label>
         <label>Annual leave per year (days) <input id="s_quota" type="number" inputmode="numeric" onchange="setS('quota',this.value)"></label>
+        <label>Allowance per month (NT$) <input id="s_allow" type="number" inputmode="numeric" onchange="setS('allowance',this.value)"></label>
+        <label>Income tax withheld per month (NT$) <input id="s_tax" type="number" inputmode="numeric" onchange="setS('tax',this.value)"></label>
+        <label>Other fixed deduction per month (NT$) <input id="s_oded" type="number" inputmode="numeric" onchange="setS('otherDed',this.value)"></label>
+        <p class="muted">The app does not calculate tax. Enter the amount shown on your payslip.</p>
         <p class="muted">Insurance is LI 1,145 + NHI 710 + pension 1,374 from your slip. Your data stays in this browser only.</p>
       </div>
-      <div class="glass"><h2>Account</h2><p class="muted">Signed in as <b id="who"></b></p><button onclick="logout()">Log out</button></div>
+      <div class="glass set"><h2>Appearance</h2>
+        <label>Theme <select id="s_theme" onchange="setTheme(this.value)"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+        <div><div class="muted" style="margin-bottom:8px">Accent color</div><div class="swatches" id="sw"></div></div></div>
+      <div class="glass"><h2>Backup</h2><p class="muted">Save a copy of your days, bonuses and settings, or restore it on a new phone.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" onclick="backup()">Download backup (.json)</button><button onclick="$('rf').click()">Restore from backup</button></div>
+        <input type="file" id="rf" accept=".json,application/json" hidden onchange="restore(this)"><p id="bkmsg" class="muted"></p></div>
+      <div class="glass"><h2>Account</h2><p class="muted">Signed in as <b id="who"></b></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="location.href='security.html?v=3.5'">Change password or PIN</button><button onclick="logout()">Log out</button></div></div>
       <div class="glass"><h2>Export to Excel</h2><p class="muted">One sheet per month plus a Summary sheet.</p>
         <button class="pri" onclick="exportXlsx()">Download Excel (.xlsx)</button> <span id="exp" class="muted"></span></div>
     </section>
@@ -202,29 +249,107 @@ try{if(!sessionStorage.getItem('salarySess')){document.documentElement.style.dis
 <nav class="tabs" id="tabs"></nav>
 <div class="toast" id="toast"></div>
 
-<script src="i18n.js?v=3.4"></script>
+<script src="i18n.js?v=3.5"></script>
 <script>
 const KEY='salaryCalV1';
 const WK=[[2,1.34],[4,1.67],[Infinity,2.67]];
 const RT=[[2,1.34],[8,1.67],[Infinity,2.67]];
 let WD=[];const calcWD=()=>{WD=[...Array(7)].map((_,i)=>new Date(2023,0,1+i).toLocaleDateString(LOC(),{weekday:'short'}))};calcWD();
 const TYPES={
-  work:['Normal work','#94a3b8',0],
-  ot:['Weekday overtime','#f59e0b',1],
-  restwork:['Saturday / rest-day work','#8b5cf6',1],
-  holwork:['Work on national holiday','#06b6d4',1],
-  annual:['Annual leave (特休)','#10b981',0],
-  sick:['Sick leave (病假)','#ef4444',0],
-  personal:['Personal leave (事假)','#64748b',0],
-  holiday:['National holiday (paid)','#0ea5e9',0],
-  off:['Day off','#cbd5e1',0]
+  work:['Normal work','#94a3b8',0,''],
+  ot:['Weekday overtime','#f59e0b',1,'🕒'],
+  restwork:['Saturday / rest-day work','#8b5cf6',1,'🛠️'],
+  holwork:['Work on national holiday','#06b6d4',1,'🎌'],
+  annual:['Annual leave (特休)','#10b981',0,'🌴'],
+  sick:['Sick leave (病假)','#ef4444',0,'🤒'],
+  personal:['Personal leave (事假)','#64748b',0,'👤'],
+  holiday:['National holiday (paid)','#0ea5e9',0,'🏮'],
+  off:['Day off','#cbd5e1',0,'💤']
 };
-let S={salary:45000,insurance:3229,quota:10,days:{},bonus:{}};
+let S={salary:45000,insurance:3229,quota:10,allowance:0,tax:0,otherDed:0,days:{},bonus:{},adj:{},actual:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+S.adj=S.adj||{};S.actual=S.actual||{};
+
+/* ===== v3.5: extras ===== */
+const ACC=[['#5b6cff','#9b5cff'],['#0ea5a4','#22d3ee'],['#f43f5e','#fb923c'],['#16a34a','#84cc16'],['#f59e0b','#ef4444']];
+function setAccent(i){try{localStorage.setItem('salaryAccent',JSON.stringify(ACC[i]))}catch(e){}const r=document.documentElement.style;r.setProperty('--primary',ACC[i][0]);r.setProperty('--primary2',ACC[i][1]);render()}
+const esc=x=>String(x).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+const li=(label,v)=>`<div class="li"><b>${label}</b><div class="amt num ${v<0?'neg':'pos'}">${v<0?'−':'+'}${fmt(Math.abs(v))}</div></div>`;
+function barsHTML(list){const max=Math.max(...list.map(x=>x.v),1);return list.map(x=>`<div class="bar ${x.cur?'cur':''}"><b class="num">${x.v?Math.round(x.v/1000)+'k':''}</b><div style="height:${x.v?Math.max(3,x.v/max*100):2}%"></div>${x.l}</div>`).join('')}
+function renderYear(){
+  const yy=YY||Y;let tn=0,te=0,tb=0,cnt=0;const nets=[],ex=[];
+  for(let m=1;m<=12;m++){
+    const c=monthCalc(yy,m),has=c.lines.length||c.bonus||c.adj,inc=has||(yy===PY&&m===PM),e=c.ot+c.hol;
+    if(inc){tn+=netOf(c);te+=e;tb+=c.bonus;cnt++}
+    const l=new Date(2023,m-1,1).toLocaleDateString(LOC(),{month:'short'}),cur=yy===PY&&m===PM;
+    nets.push({v:inc?netOf(c):0,l,cur});ex.push({v:inc?e:0,l,cur});
+  }
+  $('yKpis').innerHTML=[['Total take-home',tn],['Average per month',cnt?tn/cnt:0],['Total extra pay',te],['Total bonus',tb]].map(([l,v])=>`<div class="glass kpi"><span class="muted">${l}</span><b class="num">NT$ ${fmt(v)}</b></div>`).join('');
+  $('yBars').innerHTML=barsHTML(nets);$('yBars2').innerHTML=barsHTML(ex);
+}
+function renderPeriodExtras(c,net,ym){
+  const adj=S.adj[ym]||[],L=[li('Base (incl. meal)',S.salary)];
+  [['Allowance',S.allowance||0],['Overtime',c.ot],['Holiday work',c.hol],['Performance bonus',c.bonus]].forEach(r=>{if(r[1])L.push(li(r[0],r[1]))});
+  adj.forEach(x=>L.push(li(esc(x.l),+x.a)));
+  [['Leave deduction',-c.ded],['Insurance',-S.insurance],['Income tax',-(S.tax||0)],['Other deduction',-(S.otherDed||0)]].forEach(r=>{if(r[1])L.push(li(r[0],r[1]))});
+  L.push(`<div class="li" style="background:var(--primary);color:#fff"><b>Estimated take-home</b><div class="amt num">NT$ ${fmt(net)}</div></div>`);
+  $('sumList').innerHTML=L.join('');
+  $('adjList').innerHTML=adj.map((x,i)=>`<div class="li"><div><b>${esc(x.l)}</b></div><div style="display:flex;gap:8px;align-items:center"><span class="amt num ${x.a<0?'neg':'pos'}">${x.a<0?'−':'+'}${fmt(Math.abs(x.a))}</span><button onclick="delAdj(${i})" aria-label="Remove">✕</button></div></div>`).join('');
+  const act=S.actual[ym],dd=$('diffTxt');$('actual').value=act===undefined?'':act;dd.textContent='';dd.className='';
+  if(act!==undefined&&!isNaN(act)){const df=act-net;dd.className=Math.abs(df)<1?'muted':df>0?'pos':'neg';dd.textContent=Math.abs(df)<1?t('Matches the estimate'):df>0?t('Payslip is {d} higher than the estimate',{d:'NT$ '+fmt(df)}):t('Payslip is {d} lower than the estimate',{d:'NT$ '+fmt(-df)})}
+  let py=Y,pm=M-1;if(pm<1){pm=12;py--}
+  const dv=net-netOf(monthCalc(py,pm));
+  $('vsPrev').textContent=t('vs previous period: {d}',{d:(dv>=0?'+':'−')+fmt(Math.abs(dv))});
+  const any=periodDays(Y,M).some(dt=>S.days[K(dt.getFullYear(),dt.getMonth()+1,dt.getDate())])||c.bonus||adj.length;
+  $('emptyCard').style.display=any?'none':'';
+}
+function addAdj(){const l=$('adjName').value.trim(),a=parseFloat($('adjAmt').value);if(!l||isNaN(a))return;const ym=`${Y}-${M}`;(S.adj[ym]=S.adj[ym]||[]).push({l,a});save();$('adjName').value=$('adjAmt').value='';render();toast('Saved.')}
+function delAdj(i){const ym=`${Y}-${M}`;(S.adj[ym]||[]).splice(i,1);save();render()}
+function setActual(v){const ym=`${Y}-${M}`;if(v==='')delete S.actual[ym];else S.actual[ym]=parseFloat(v);save();render()}
+function fillQuick(){
+  const q=$('qt'),cur=q.value||'ot',d=new Date();
+  q.innerHTML=['ot','restwork','holwork','annual','sick','personal','holiday','off'].map(k=>`<option value="${k}">${TYPES[k][0]}</option>`).join('');
+  q.value=cur;if(!$('qd').value)$('qd').value=K(d.getFullYear(),d.getMonth()+1,d.getDate());
+  $('qh').style.display=TYPES[q.value][2]?'':'none';
+}
+function quickAdd(){
+  const k=$('qd').value,ty=$('qt').value;if(!k)return;
+  const [yy,mm,dd]=k.split('-').map(Number);
+  S.days[k]={t:ty,h:TYPES[ty][2]?(parseFloat($('qh').value)||0):0};save();
+  let pm=mm,py=yy;if(dd>=26){pm++;if(pm>12){pm=1;py++}}
+  Y=py;M=pm;render();toast('Saved {k}',{k});
+}
+async function saveFile(name,data,mime,msg){
+  try{const dl=(typeof claude!=='undefined')?await claude.use('downloads'):null;if(dl){await dl.save({filename:name,data});msg.textContent=t('Saved.');return}}
+  catch(err){if(err&&err.code==='declined'){msg.textContent=t('Download cancelled.');return}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:mime}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg.textContent=t('Saved.')}
+  catch(e){msg.textContent=t('Download failed on this browser.')}
+}
+function backup(){saveFile(`salary-backup-${new Date().toISOString().slice(0,10)}.json`,new TextEncoder().encode(JSON.stringify({app:'salary-calendar',v:'3.5',data:S},null,1)),'application/json',$('bkmsg'))}
+function restore(inp){
+  const f=inp.files[0];if(!f)return;const msg=$('bkmsg');
+  f.text().then(x=>{
+    let o;try{o=JSON.parse(x)}catch(e){}
+    if(!(o&&o.app==='salary-calendar'&&o.data&&typeof o.data.days==='object'))return msg.textContent=t('This file is not a valid backup.');
+    if(!confirm(t('Replace all current data with this backup?')))return;
+    S=Object.assign({salary:45000,insurance:3229,quota:10,allowance:0,tax:0,otherDed:0,days:{},bonus:{},adj:{},actual:{}},o.data);
+    save();render();msg.textContent=t('Backup restored.');
+  }).finally(()=>{inp.value=''});
+}
+/* swipe left/right to change period (or year) */
+let _tx=0,_ty=0;
+document.addEventListener('touchstart',e=>{const p=e.touches[0];_tx=p.clientX;_ty=p.clientY},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(e.target.closest&&e.target.closest('input,select,textarea,.editor,.side,.tabs'))return;
+  const p=e.changedTouches[0],dx=p.clientX-_tx,dy=p.clientY-_ty;
+  if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6&&view!=='set'&&!$('editor').classList.contains('open'))shift((dx<0)!==(document.documentElement.dir==='rtl')?1:-1);
+},{passive:true});
+
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
-const _n=new Date();let Y=_n.getFullYear(),M=_n.getMonth()+1,sel=null,view='ov';
+const _n=new Date();let Y=_n.getFullYear(),M=_n.getMonth()+1,sel=null,view='ov',YY=0;
 if(_n.getDate()>=26){M++;if(M>12){M=1;Y++}}
+const PY=Y,PM=M;  // the current pay period
 const $=i=>document.getElementById(i);
 const pad=n=>String(n).padStart(2,'0');
 const K=(y,m,d)=>`${y}-${pad(m)}-${pad(d)}`;
@@ -275,9 +400,9 @@ function monthCalc(y,m){
   }
   let annual=0;
   for(const k in S.days)if(k.startsWith(y+'-')&&S.days[k].t==='annual')annual++;
-  return{dim,rate:S.salary/dim/8,ot,hol,ded,lines,counts,annual,bonus:S.bonus[`${y}-${m}`]||0};
+  return{dim,rate:S.salary/dim/8,ot,hol,ded,lines,counts,annual,bonus:S.bonus[`${y}-${m}`]||0,adj:(S.adj[`${y}-${m}`]||[]).reduce((a,x)=>a+(+x.a||0),0)};
 }
-const netOf=c=>S.salary+c.ot+c.hol+c.bonus-c.ded-S.insurance;
+const netOf=c=>S.salary+(S.allowance||0)+c.ot+c.hol+c.bonus+c.adj-c.ded-S.insurance-(S.tax||0)-(S.otherDed||0);
 
 function countTo(el,to,prefix=''){
   const from=parseFloat(el.dataset.v||0),start=performance.now(),dur=700;
@@ -288,24 +413,26 @@ function countTo(el,to,prefix=''){
 
 /* navigation */
 const ICON={
+  year:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   ov:'<path d="M3 12l9-9 9 9M5 10v10h14V10"/>',
   cal:'<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/>',
   brk:'<path d="M4 6h16M4 12h16M4 18h10"/>',
   set:'<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14 3h-4l-.6 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2L10 21h4l.6-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/>'
 };
-const NAV=[['ov','Overview'],['cal','Calendar'],['brk','Breakdown'],['set','Settings']];
+const NAV=[['ov','Overview'],['cal','Calendar'],['brk','Breakdown'],['year','Year'],['set','Settings']];
 function navHTML(){return NAV.map(([k,l])=>`<button class="nv ${view===k?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg><span class="lb">${l}</span></button>`).join('')}
-function go(v){view=v;closeEd();document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$('tabs').innerHTML=navHTML();$('sideNav').innerHTML=navHTML();walk($('tabs'));walk($('sideNav'));window.scrollTo({top:0,behavior:'smooth'})}
-function theme(){const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark'}
+function go(v){const was=view;view=v;if(v==='year')YY=Y;closeEd();document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$('tabs').innerHTML=navHTML();$('sideNav').innerHTML=navHTML();walk($('tabs'));walk($('sideNav'));window.scrollTo({top:0,behavior:'smooth'});if(v==='year'||was==='year')render()}
+function theme(){const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;setTheme(dark?'light':'dark')}
+function setTheme(v){const r=document.documentElement;try{v==='auto'?localStorage.removeItem('salaryTheme'):localStorage.setItem('salaryTheme',v)}catch(e){}v==='auto'?delete r.dataset.theme:r.dataset.theme=v;if($('s_theme'))$('s_theme').value=v}
 
-function shift(n){M+=n;if(M<1){M=12;Y--}if(M>12){M=1;Y++}sel=null;closeEd();render()}
+function shift(n){if(view==='year'){YY+=n;render();return}M+=n;if(M<1){M=12;Y--}if(M>12){M=1;Y++}sel=null;closeEd();render()}
 function pick(k){sel=k;render();$('editor').classList.add('open');$('scrim').classList.add('open')}
 function closeEd(){$('editor').classList.remove('open');$('scrim').classList.remove('open')}
 
 function render(){
   const days=periodDays(Y,M), first=days[0].getDay(), now=new Date();
   const fmtD=d=>d.toLocaleString(LOC(),{month:'short',day:'numeric'});
-  $('title').textContent=`${fmtD(days[0])} – ${fmtD(days[days.length-1])}, ${days[days.length-1].getFullYear()}`;
+  $('title').textContent=view==='year'?String(YY||Y):`${fmtD(days[0])} – ${fmtD(days[days.length-1])}, ${days[days.length-1].getFullYear()}`;
   let h='';
   WD.forEach(w=>h+=`<div class="wd">${w}</div>`);
   for(let i=0;i<first;i++)h+='<div></div>';
@@ -313,12 +440,17 @@ function render(){
     const k=K(dt.getFullYear(),dt.getMonth()+1,dt.getDate()), e=S.days[k], wd=dt.getDay();
     const t=e?TYPES[e.t]:null;
     const cls=['day',sel===k?'sel':'',(wd===0||wd===6)?'we':'',now.toDateString()===dt.toDateString()?'today':''].join(' ');
-    h+=`<button class="${cls}" onclick="pick('${k}')"><span>${dt.getDate()}</span>${t?`<i style="background:${t[1]}"></i>`:''}${e&&t[2]?`<small>${e.h}h</small>`:''}</button>`;
+    h+=`<button class="${cls}" ${t?`style="--c:${t[1]}"`:''} onclick="pick('${k}')"><span>${dt.getDate()}</span>${t&&t[3]?`<span class="ic">${t[3]}</span>`:''}${e&&t[2]?`<small>${e.h}h</small>`:''}</button>`;
   }
   $('grid').innerHTML=h;
-  $('legend').innerHTML=Object.values(TYPES).map(v=>`<span><i style="background:${v[1]}"></i>${v[0]}</span>`).join('');
+  $('legend').innerHTML=Object.values(TYPES).filter(v=>v[3]).map(v=>`<span><b class="ic">${v[3]}</b>${v[0]}</span>`).join('');
   renderEditor(); renderSummary();
   $('s_salary').value=S.salary; $('s_ins').value=S.insurance; $('s_quota').value=S.quota;
+  $('s_allow').value=S.allowance||0;$('s_tax').value=S.tax||0;$('s_oded').value=S.otherDed||0;
+  let th='auto',ac='';try{th=localStorage.getItem('salaryTheme')||'auto';ac=(JSON.parse(localStorage.getItem('salaryAccent')||'null')||[])[0]}catch(e){}
+  $('s_theme').value=th;
+  $('sw').innerHTML=ACC.map((a,i)=>`<button class="sw ${(ac||ACC[0][0])===a[0]?'on':''}" style="background:linear-gradient(135deg,${a[0]},${a[1]})" onclick="setAccent(${i})" aria-label="Accent color"></button>`).join('');
+  fillQuick();renderYear();
   walk(document.body);
 }
 
@@ -371,6 +503,7 @@ function renderSummary(){
   const max=Math.max(...hist.map(x=>x.net),1);
   $('bars').innerHTML=hist.map((x,i)=>`<div class="bar ${i===5?'cur':''}"><b class="num">${(x.net/1000).toFixed(1)}k</b><div style="height:${Math.max(3,x.net/max*100)}%"></div>${new Date(2023,x.m-1,1).toLocaleDateString(LOC(),{month:'short'})}</div>`).join('');
   renderBreakdown(c);
+  renderPeriodExtras(c,net,ym);
 }
 
 function renderBreakdown(c){
