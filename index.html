@@ -287,7 +287,7 @@ const TYPES={
   holiday:['National holiday (paid)','#0ea5e9',0,'🏮'],
   off:['Day off','#cbd5e1',0,'💤']
 };
-let S={salary:45000,insurance:3229,quota:10,allowance:0,tax:0,otherDed:0,days:{},bonus:{},adj:{},actual:{}};
+let S={salary:0,insurance:3229,quota:10,allowance:0,tax:0,otherDed:0,days:{},bonus:{},adj:{},actual:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 S.adj=S.adj||{};S.actual=S.actual||{};
   let dataReady = false;
@@ -355,7 +355,7 @@ function restore(inp){
     let o;try{o=JSON.parse(x)}catch(e){}
     if(!(o&&o.app==='salary-calendar'&&o.data&&typeof o.data.days==='object'))return msg.textContent=t('This file is not a valid backup.');
     if(!confirm(t('Replace all current data with this backup?')))return;
-    S=Object.assign({salary:45000,insurance:3229,quota:10,allowance:0,tax:0,otherDed:0,days:{},bonus:{},adj:{},actual:{}},o.data);
+    S=Object.assign({salary:0,insurance:3229,quota:10,allowance:0,tax:0,otherDed:0,days:{},bonus:{},adj:{},actual:{}},o.data);
     save();render();msg.textContent=t('Backup restored.');
   }).finally(()=>{inp.value=''});
 }
