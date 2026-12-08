@@ -253,7 +253,7 @@ main{padding:14px 14px calc(92px + env(safe-area-inset-bottom,0px));display:grid
         <label>Income tax withheld per month (NT$) <input id="s_tax" type="number" inputmode="numeric" onchange="setS('tax',this.value)"></label>
         <label>Other fixed deduction per month (NT$) <input id="s_oded" type="number" inputmode="numeric" onchange="setS('otherDed',this.value)"></label>
         <p class="muted">The app does not calculate tax. Enter the amount shown on your payslip.</p>
-        <p class="muted">Insurance is LI 1,145 + NHI 710 + pension 1,374 from your slip. Your data stays in this browser only.</p>
+        <p class="muted">Insurance is LI 1,145 + NHI 710 + pension 1,374 from your slip. Your salary data syncs to your signed-in account and is also cached in this browser.</p>
       </div>
       <div class="glass set"><h2>Appearance</h2>
         <label>Theme <select id="s_theme" onchange="setTheme(this.value)"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
@@ -292,6 +292,9 @@ try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 S.adj=S.adj||{};S.actual=S.actual||{};
   let dataReady = false;
 let userStorageKey = KEY;
+let cloudUserId = null;
+let cloudSaveTimer = null;
+let cloudSaveQueue = Promise.resolve();
 
 /* ===== v3.5: extras ===== */
 const ACC=[['#5b6cff','#9b5cff'],['#0ea5a4','#22d3ee'],['#f43f5e','#fb923c'],['#16a34a','#84cc16'],['#f59e0b','#ef4444']];
@@ -369,12 +372,42 @@ document.addEventListener('touchend',e=>{
 },{passive:true});
 
 /*function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}*/
-  function save() {
+function save() {
+  // Save locally first, so the app remains usable if the internet is unavailable.
   try {
     localStorage.setItem(userStorageKey, JSON.stringify(S));
-  } catch (e) {
-    console.error('Local save error:', e);
+  } catch (error) {
+    console.error('Local save error:', error);
   }
+
+  // Do not sync until the signed-in user's data has finished loading.
+  if (!dataReady || !cloudUserId) return;
+
+  // Combine rapid edits into one cloud update.
+  clearTimeout(cloudSaveTimer);
+
+  cloudSaveTimer = setTimeout(() => {
+    // Queue cloud writes so an older, slower request cannot overwrite a newer one.
+    const snapshot = JSON.parse(JSON.stringify(S));
+    const userId = cloudUserId;
+
+    cloudSaveQueue = cloudSaveQueue
+      .then(async () => {
+        const { error } = await window.sb
+          .from('salary_data')
+          .upsert({
+            user_id: userId,
+            data: snapshot,
+            updated_at: new Date().toISOString()
+          });
+
+        if (error) throw error;
+        console.log('Cloud save successful.');
+      })
+      .catch((error) => {
+        console.error('Cloud save error:', error);
+      });
+  }, 800);
 }
   async function initializeCloudData() {
   // Keep the app hidden until the correct user's data is loaded.
@@ -457,6 +490,7 @@ document.addEventListener('touchend',e=>{
     // Save a local copy under this user's unique key.
     localStorage.setItem(userStorageKey, JSON.stringify(S));
 
+    cloudUserId = user.id;
     dataReady = true;
     document.documentElement.style.display = '';
 
