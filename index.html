@@ -148,10 +148,31 @@ main{padding:14px 14px calc(92px + env(safe-area-inset-bottom,0px));display:grid
 #diffTxt{margin-top:8px;font-weight:600}
 </style>
 <script src="theme.js?v=3.5"></script>
+  
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+
 <script>
-// Gate: no session means go to the login page (nothing of the app is shown)
-try{if(!sessionStorage.getItem('salarySess')){document.documentElement.style.display='none';location.replace('login.html')}}catch(e){location.replace('login.html')}
+  // Check the Supabase login session before showing the app.
+  document.documentElement.style.display = 'none';
+
+  (async function () {
+    try {
+      const { data, error } = await window.sb.auth.getSession();
+
+      if (error || !data.session) {
+        location.replace('login.html');
+        return;
+      }
+
+      document.documentElement.style.display = '';
+    } catch (e) {
+      location.replace('login.html');
+    }
+  })();
 </script>
+
+  
 </head>
 <body>
 <div class="app">
