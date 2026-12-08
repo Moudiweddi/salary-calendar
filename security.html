@@ -20,7 +20,9 @@
     <p class="muted sub" id="as">Change your password or set a PIN for quick unlock.</p>
     <form id="aform" novalidate>
       <h3 class="sh">Change password</h3>
-      <div class="f"><input id="cur" type="password" placeholder=" " autocomplete="current-password"><label for="cur">Current password</label><button type="button" class="eye" onclick="eye('cur',this)">Show</button></div>
+
+      <p class="muted sub" id="as">Change your account password.</p>
+      
       <div class="f"><input id="p" type="password" placeholder=" " autocomplete="new-password" oninput="strength(this.value)"><label for="p">New password</label><button type="button" class="eye" onclick="eye('p',this)">Show</button></div>
       <div class="strength"><div id="sb"></div></div>
       <div class="f"><input id="p2" type="password" placeholder=" " autocomplete="new-password"><label for="p2">Confirm new password</label><button type="button" class="eye" onclick="eye('p2',this)">Show</button></div>
