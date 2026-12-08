@@ -578,15 +578,37 @@ async function exportXlsx(){
 }
 
 /* ----- session (login pages: login.html, signup.html, recover.html) ----- */
-function logout(){try{sessionStorage.removeItem('salarySess')}catch(e){}location.replace('login.html')}
+/*function logout(){try{sessionStorage.removeItem('salarySess')}catch(e){}location.replace('login.html')}*/
+  async function logout() {
+  try {
+    await window.sb.auth.signOut();
+  } catch (error) {
+    console.error('Logout error:', error);
+  }
+
+  location.replace('login.html');
+}
 try{$('who').textContent=sessionStorage.getItem('salaryWho')||''}catch(e){}
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden)hiddenAt=Date.now();
   else if(hiddenAt&&Date.now()-hiddenAt>60000)logout();   // lock after 1 minute in the background
 });
-window.addEventListener('pageshow',e=>{if(e.persisted&&!sessionStorage.getItem('salarySess'))location.replace('login.html')});
-window.onLang=()=>{
+/*window.addEventListener('pageshow',e=>{if(e.persisted&&!sessionStorage.getItem('salarySess'))location.replace('login.html')});*/
+window.addEventListener('pageshow', async (e) => {
+  if (!e.persisted) return;
+
+  try {
+    const { data, error } = await window.sb.auth.getSession();
+
+    if (error || !data.session) {
+      location.replace('login.html');
+    }
+  } catch (error) {
+    location.replace('login.html');
+  }
+});
+  window.onLang=()=>{
   calcWD();
   const bt=document.querySelectorAll('.top button'),rtl=document.documentElement.dir==='rtl';
   bt[0].innerHTML=rtl?'&rarr;':'&larr;';bt[1].innerHTML=rtl?'&larr;':'&rarr;';
