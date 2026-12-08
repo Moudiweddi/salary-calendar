@@ -287,9 +287,11 @@ const TYPES={
   holiday:['National holiday (paid)','#0ea5e9',0,'🏮'],
   off:['Day off','#cbd5e1',0,'💤']
 };
-let S={salary:45000,insurance:3229,quota:10,allowance:0,tax:0,otherDed:0,days:{},bonus:{},adj:{},actual:{}};
+let S={salary:00000,insurance:3229,quota:10,allowance:0,tax:0,otherDed:0,days:{},bonus:{},adj:{},actual:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 S.adj=S.adj||{};S.actual=S.actual||{};
+  let dataReady = false;
+let userStorageKey = KEY;
 
 /* ===== v3.5: extras ===== */
 const ACC=[['#5b6cff','#9b5cff'],['#0ea5a4','#22d3ee'],['#f43f5e','#fb923c'],['#16a34a','#84cc16'],['#f59e0b','#ef4444']];
@@ -366,7 +368,115 @@ document.addEventListener('touchend',e=>{
   if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6&&view!=='set'&&!$('editor').classList.contains('open'))shift((dx<0)!==(document.documentElement.dir==='rtl')?1:-1);
 },{passive:true});
 
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+/*function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}*/
+  function save() {
+  try {
+    localStorage.setItem(userStorageKey, JSON.stringify(S));
+  } catch (e) {
+    console.error('Local save error:', e);
+  }
+}
+  async function initializeCloudData() {
+  // Keep the app hidden until the correct user's data is loaded.
+  document.documentElement.style.display = 'none';
+
+  try {
+    // Get the currently authenticated user.
+    const { data: authData, error: authError } =
+      await window.sb.auth.getUser();
+
+    if (authError || !authData.user) {
+      throw new Error('No authenticated user found.');
+    }
+
+    const user = authData.user;
+
+    // Give each account its own local storage key.
+    userStorageKey = `${KEY}_${user.id}`;
+
+    // Fetch only this user's cloud record.
+    const { data: cloudRow, error: loadError } =
+      await window.sb
+        .from('salary_data')
+        .select('data')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+    if (loadError) throw loadError;
+
+    const defaults = {
+      salary: 45000,
+      insurance: 3229,
+      quota: 10,
+      allowance: 0,
+      tax: 0,
+      otherDed: 0,
+      days: {},
+      bonus: {},
+      adj: {},
+      actual: {}
+    };
+
+    if (cloudRow && cloudRow.data) {
+      // Cloud data already exists: use it.
+      S = Object.assign({}, defaults, cloudRow.data);
+
+    } else {
+      // No cloud record: check this user's local data first.
+      const savedLocal = localStorage.getItem(userStorageKey);
+
+      if (savedLocal) {
+        S = Object.assign({}, defaults, JSON.parse(savedLocal));
+      } else {
+        // First account migration: use the old local data.
+        S = Object.assign({}, defaults, S);
+      }
+
+      // Create this user's first cloud record.
+      const { error: uploadError } =
+        await window.sb
+          .from('salary_data')
+          .upsert({
+            user_id: user.id,
+            data: S,
+            updated_at: new Date().toISOString()
+          });
+
+      if (uploadError) throw uploadError;
+
+      // Remove the old shared data only after successful upload.
+      localStorage.removeItem(KEY);
+    }
+
+    // Make sure optional data fields exist.
+    S.days = S.days || {};
+    S.bonus = S.bonus || {};
+    S.adj = S.adj || {};
+    S.actual = S.actual || {};
+
+    // Save a local copy under this user's unique key.
+    localStorage.setItem(userStorageKey, JSON.stringify(S));
+
+    dataReady = true;
+    document.documentElement.style.display = '';
+
+    // Now show the calendar using the loaded data.
+    render();
+
+  } catch (error) {
+    console.error('Cloud data loading error:', error);
+
+    document.documentElement.style.display = '';
+
+    document.body.innerHTML = `
+      <main style="max-width:500px;margin:60px auto;padding:24px;text-align:center">
+        <h2>Unable to load your salary data</h2>
+        <p>Please check your internet connection and try again.</p>
+        <button onclick="location.reload()">Try again</button>
+      </main>
+    `;
+  }
+}
 
 const _n=new Date();let Y=_n.getFullYear(),M=_n.getMonth()+1,sel=null,view='ov',YY=0;
 if(_n.getDate()>=26){M++;if(M>12){M=1;Y++}}
@@ -450,8 +560,12 @@ function shift(n){if(view==='year'){YY+=n;render();return}M+=n;if(M<1){M=12;Y--}
 function pick(k){sel=k;render();$('editor').classList.add('open');$('scrim').classList.add('open')}
 function closeEd(){$('editor').classList.remove('open');$('scrim').classList.remove('open')}
 
-function render(){
+  
+  function render(){
+  if (!dataReady) return;
+
   const days=periodDays(Y,M), first=days[0].getDay(), now=new Date();
+  
   const fmtD=d=>d.toLocaleString(LOC(),{month:'short',day:'numeric'});
   $('title').textContent=view==='year'?String(YY||Y):`${fmtD(days[0])} – ${fmtD(days[days.length-1])}, ${days[days.length-1].getFullYear()}`;
   let h='';
@@ -614,8 +728,16 @@ window.addEventListener('pageshow', async (e) => {
   bt[0].innerHTML=rtl?'&rarr;':'&larr;';bt[1].innerHTML=rtl?'&larr;':'&rarr;';
   go(view);render();
 };
+  /*
 applyLang();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+*/
+  applyLang();
+initializeCloudData();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))
+}
 </script>
 </body>
 </html>
