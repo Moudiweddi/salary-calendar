@@ -111,7 +111,7 @@ try{if(!sessionStorage.getItem('salarySess')){document.documentElement.style.dis
       <div class="glass"><h2>Backup</h2><p class="muted">Save a copy of your days, bonuses and settings, or restore it on a new phone.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" onclick="backup()">Download backup (.json)</button><button onclick="$('rf').click()">Restore from backup</button></div>
         <input type="file" id="rf" accept=".json,application/json" hidden onchange="restore(this)"><p id="bkmsg" class="muted"></p></div>
-      <div class="glass"><h2>Account</h2><p class="muted">Signed in as <b id="who"></b></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="location.href='security.html?v=3.8'">Change password or PIN</button><button onclick="logout()">Log out</button></div></div>
+      <div class="glass"><h2>Account</h2><p class="muted">Signed in as <b id="who"></b></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button onclick="location.href='security.html?v=3.8'">Change password</button><button onclick="logout()">Log out</button></div></div>
       <div class="glass"><h2>Export to Excel</h2><p class="muted">One sheet per month plus a Summary sheet.</p>
         <button class="pri" onclick="exportXlsx()">Download Excel (.xlsx)</button> <span id="exp" class="muted"></span></div>
     </section>
@@ -239,7 +239,7 @@ document.addEventListener('touchend',e=>{
   if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6&&view!=='set'&&!$('editor').classList.contains('open'))shift((dx<0)!==(document.documentElement.dir==='rtl')?1:-1);
 },{passive:true});
 
-let UID=null,syncT=null,syncing=false,changeNo=0,READY=false;
+let UID=null,syncT=null,syncing=false,changeNo=0,READY=false,loadTries=0;
 const EMPTY=()=>({salary:45000,insurance:3229,quota:10,allowance:0,tax:0,otherDed:0,days:{},bonus:{},adj:{},actual:{}});
 const hasLocalData=()=>Object.keys(S.days).length+Object.keys(S.bonus).length+Object.keys(S.adj).length+Object.keys(S.actual).length>0;
 /* data is kept only in the cloud: each change is sent about 1.2 s after the last one */
@@ -274,7 +274,15 @@ function adopt(row){
 /* runs after sign-in: load the cloud copy; migrate any old copy left on this phone */
 async function startSync(){
   const r=await cloud.load(UID);
-  if(r.error){READY=false;toast(t('No internet. Connect to load your salary data.'));return}
+  if(r.error){
+    READY=false;
+    const why=!navigator.onLine?t('No internet. Connect to load your salary data.'):t('Could not load your data: ')+(r.error.message||r.error.code||'unknown error');
+    console.error('salary load failed',r.error);
+    toast(why);
+    if(!navigator.onLine)return;
+    loadTries=(loadTries||0)+1;if(loadTries<=5)setTimeout(()=>startSync(),4000);   // retry a few times
+    return;
+  }
   const legacy=hasLocalData()?S:null;     // S holds the old on-phone copy, if there was one
   const cloudData=r.row?Object.assign(EMPTY(),r.row.payload||{}):null;
   cloud.purgeLocal();                     // the old copy is now in memory only
