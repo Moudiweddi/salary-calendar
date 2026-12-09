@@ -1,6 +1,6 @@
-// Salary Calendar v3.0 service worker: network first, cache as offline fallback
-const CACHE = 'salary-calendar-v3-5';
-const FILES = ['./', 'index.html', 'login.html', 'signup.html', 'recover.html', 'auth.css', 'auth.js', 'i18n.js', 'theme.js', 'security.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+// Salary Calendar v3.6 service worker: network first, cache as offline fallback
+const CACHE = 'salary-calendar-v3-6';
+const FILES = ['./', 'index.html', 'login.html', 'signup.html', 'recover.html', 'base.css', 'app.css', 'auth.css', 'auth.js', 'i18n.js', 'theme.js', 'security.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

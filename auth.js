@@ -21,7 +21,7 @@ function strength(p){let n=0;if(p.length>=6)n++;if(p.length>=10)n++;if(/[A-Z]/.t
 function err(t,ok){const m=$(BOX);m.textContent=t;m.classList.toggle('okk',!!ok);if(!ok){const c=$('acard');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}}
 const busy=b=>{const g=$(BTN);g.disabled=b;g.dataset.t=g.dataset.t||g.textContent;g.textContent=b?t('Please wait…'):g.dataset.t};
 const pwCheck=()=>val('p').length<6?t('Password needs at least 6 characters.'):val('p')!==val('p2')?t('Passwords do not match.'):'';
-function enter(name){try{sessionStorage.setItem(SK,'1');sessionStorage.setItem('salaryWho',name)}catch(e){}$(BOX).textContent=t('Welcome! Opening your calendar…');$(BOX).className='msg okk';setTimeout(()=>location.replace('index.html?v=3.5'),350)}
+function enter(name){try{sessionStorage.setItem(SK,'1');sessionStorage.setItem('salaryWho',name)}catch(e){}$(BOX).textContent=t('Welcome! Opening your calendar…');$(BOX).className='msg okk';setTimeout(()=>location.replace('index.html?v=3.6'),350)}
 
 /* ----- page actions ----- */
 async function doSignup(){

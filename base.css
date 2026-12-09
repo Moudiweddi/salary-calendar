@@ -1,0 +1,77 @@
+/* base.css: shared design tokens + primitives for every page (v3.6)
+   Direction: glassmorphism on a "trust blue + profit green" finance palette,
+   IBM Plex Sans for figures and text, 8px spacing rhythm, 44px touch targets.
+   Every colour below is checked for contrast: body text 4.5:1 or better. */
+
+:root{
+  /* surfaces */
+  --bg:#e9eef9;--glass:rgba(255,255,255,.78);--card:rgba(255,255,255,.86);
+  --ink:#0f1a33;--muted:#4a5677;--line:rgba(15,30,70,.13);--soft:rgba(40,70,160,.08);
+  /* brand (accent swatches overwrite these two) */
+  --primary:#2f55d4;--primary2:#5b3fd6;--on-primary:#fff;
+  /* semantic text colours (AA on cards) and fills */
+  --pos:#047857;--neg:#b91c1c;--warn:#92400e;--info:#0369a1;
+  --ok:#10b981;--bad:#ef4444;
+  --shadow:0 1px 2px rgba(15,30,70,.06),0 12px 32px rgba(15,30,70,.10);
+  /* spacing, radius, motion tokens */
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
+  --r-sm:12px;--r-md:16px;--r-lg:22px;
+  --t-fast:.12s;--t-base:.22s;--t-slow:.45s;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --tap:44px;
+  --font:"IBM Plex Sans","IBM Plex Sans Arabic","Noto Sans TC",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b1220;--glass:rgba(255,255,255,.07);--card:rgba(255,255,255,.07);
+  --ink:#eaf0ff;--muted:#a6b1cc;--line:rgba(255,255,255,.13);--soft:rgba(255,255,255,.07);
+  --pos:#34d399;--neg:#f87171;--warn:#fbbf24;--info:#38bdf8;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px rgba(0,0,0,.4);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b1220;--glass:rgba(255,255,255,.07);--card:rgba(255,255,255,.07);
+  --ink:#eaf0ff;--muted:#a6b1cc;--line:rgba(255,255,255,.13);--soft:rgba(255,255,255,.07);
+  --pos:#34d399;--neg:#f87171;--warn:#fbbf24;--info:#38bdf8;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px rgba(0,0,0,.4);color-scheme:dark}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{margin:0;min-height:100%}
+body{font-family:var(--font);font-size:16px;line-height:1.5;background:var(--bg);color:var(--ink);
+  padding-top:env(safe-area-inset-top,0px);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:
+  radial-gradient(60vmax 60vmax at 8% -10%,color-mix(in srgb,var(--primary) 30%,transparent),transparent 60%),
+  radial-gradient(50vmax 50vmax at 100% 18%,color-mix(in srgb,var(--primary2) 22%,transparent),transparent 60%),
+  radial-gradient(42vmax 42vmax at 40% 112%,rgba(16,185,129,.16),transparent 60%)}
+
+h1,h2,h3{font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:16px;margin:0 0 var(--s3)}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.num{font-variant-numeric:tabular-nums}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* controls */
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:var(--tap);border:1px solid var(--line);background:var(--soft);border-radius:var(--r-sm);
+  padding:var(--s2) var(--s4);font-weight:600;
+  transition:transform var(--t-fast) var(--ease),background var(--t-base),border-color var(--t-base),opacity var(--t-base)}
+button:hover{background:color-mix(in srgb,var(--primary) 12%,var(--soft))}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+button.pri{background:linear-gradient(135deg,var(--primary),var(--primary2));border:0;color:var(--on-primary)}
+button.pri:hover{background:linear-gradient(135deg,var(--primary),var(--primary2));filter:brightness(1.08)}
+:where(button,input,select,a,[tabindex]):focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+:root[data-theme="dark"] :where(button,input,select,a,[tabindex]):focus-visible{outline-color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :where(button,input,select,a,[tabindex]):focus-visible{outline-color:#fff}}
+input,select{min-height:var(--tap);background:var(--soft);border:1px solid var(--line);border-radius:var(--r-sm);padding:var(--s2) var(--s3);max-width:100%;
+  transition:border-color var(--t-base),box-shadow var(--t-base)}
+input:hover,select:hover{border-color:color-mix(in srgb,var(--primary) 40%,var(--line))}
+input::placeholder{color:var(--muted);opacity:.8}
+
+/* glass card */
+.glass{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s4) var(--s4);
+  box-shadow:var(--shadow);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2)}
+@supports not (backdrop-filter:blur(1px)){.glass{background:var(--bg)}}
+
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

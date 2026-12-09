@@ -590,6 +590,10 @@ const TR={
 "Wrong PIN.": "PIN 錯誤。"
 }
 };
+// v3.6 additions
+Object.assign(TR.fr,{"Today":"Aujourd’hui","Pay mix":"Répartition de la paie"});
+Object.assign(TR.ar,{"Today":"اليوم","Pay mix":"توزيع الراتب"});
+Object.assign(TR.zh,{"Today":"今天","Pay mix":"薪資組成"});
 function detectLang(){
   try{const s=localStorage.getItem('salaryLang');if(s&&LANGS[s])return s}catch(e){}
   for(const l of(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'en'])){const c=String(l).toLowerCase().slice(0,2);if(LANGS[c])return c}
