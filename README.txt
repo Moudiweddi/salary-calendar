@@ -3,7 +3,7 @@ SALARY CALENDAR: INSTALL AS AN APP (free, GitHub Pages)
 1. Go to github.com, sign up (free), and click New repository.
    Name it salary-calendar, set it to Public, and create it.
 2. Click "uploading an existing file", drag in ALL files from this
-   salary-app folder (every file: index.html, login.html, signup.html, recover.html, security.html, base.css, app.css, auth.css, auth.js, i18n.js, theme.js, manifest.webmanifest, sw.js, icon-192.png,
+   salary-app folder (index.html, manifest.webmanifest, sw.js, icon-192.png,
    icon-512.png, apple-touch-icon.png), then click Commit changes.
 3. Go to Settings > Pages. Under Source choose "Deploy from a branch",
    branch main, folder / (root), then Save.

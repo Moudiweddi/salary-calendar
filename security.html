@@ -12,9 +12,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="base.css?v=3.6">
-<link rel="stylesheet" href="auth.css?v=3.6">
-<script src="theme.js?v=3.6"></script>
+<link rel="stylesheet" href="base.css?v=3.7">
+<link rel="stylesheet" href="auth.css?v=3.7">
+<script src="theme.js?v=3.7"></script>
 </head>
 <body data-page="security">
 <div class="auth">
@@ -22,7 +22,7 @@
   <div class="glass acard" id="acard">
     <div class="logo"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
     <h2 id="at">Security</h2>
-    <p class="muted sub" id="as">Change your password or set a PIN for quick unlock.</p>
+    <p class="muted sub" id="as">Change your password or set a PIN for quick unlock. The PIN only works on this phone.</p>
     <form id="aform" novalidate>
       <h3 class="sh">Change password</h3>
       <div class="f"><input id="cur" type="password" placeholder=" " autocomplete="current-password"><label for="cur">Current password</label><button type="button" class="eye" onclick="eye('cur',this)">Show</button></div>
@@ -42,11 +42,13 @@
       <button class="pri big" id="gop">Save PIN</button>
       <button type="button" class="big" id="rmpin" style="display:none;margin-top:8px" onclick="rmPin()">Remove PIN</button>
     </form>
-    <div class="links" style="justify-content:center"><a href="index.html?v=3.6">Back to the app</a></div>
-    <div class="ver">Salary Calendar v3.6</div>
+    <div class="links" style="justify-content:center"><a href="index.html?v=3.7">Back to the app</a></div>
+    <div class="ver">Salary Calendar v3.7</div>
   </div>
 </div>
-<script src="i18n.js?v=3.6"></script>
-<script src="auth.js?v=3.6"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="cloud.js?v=3.7"></script>
+<script src="i18n.js?v=3.7"></script>
+<script src="auth.js?v=3.7"></script>
 </body>
 </html>
