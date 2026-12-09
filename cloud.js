@@ -3,10 +3,14 @@
 const SUPABASE_URL = 'https://pwwcptdwdnxbspnfznqk.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_mu_xlTvrzZ3yL5xSBuAORg_8ZPwd03o';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'salary-auth' }
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'salary-auth', storage: window.sessionStorage }
 });
 
+// older versions kept data and PIN on the phone; remove those leftovers
+const OLD_KEYS = ['salaryCalV1', 'salaryCloudMeta', 'salaryPinV1', 'salaryAuthFail', 'salaryAuthV1', 'salaryOwner'];
+const AUTH_OLD_KEYS = ['salaryPinV1', 'salaryAuthFail', 'salaryAuthV1'];   // safe on login pages (salaryCalV1 is migrated by the app first)
 const cloud = {
+  purgeLocal(keys = OLD_KEYS) { keys.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); },
   async session() {
     const { data } = await sb.auth.getSession();
     return data.session || null;
