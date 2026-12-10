@@ -15,4 +15,5 @@ SALARY CALENDAR: INSTALL AS AN APP (free, GitHub Pages)
    The app opens full screen with its own icon.
 
 To update later: upload the new index.html to the repository (Add file > Upload files, replace the old one).
-Your data is stored on each phone separately. Export to Excel regularly for a backup.
+Your data is saved online in your Supabase account and syncs across your devices.
+Use Settings > Backup or Export to Excel now and then to keep your own copy.
