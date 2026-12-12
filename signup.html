@@ -34,12 +34,45 @@
       <div class="links" style="justify-content:center">Already have an account?&nbsp;<a href="login.html">Log in</a></div>
     </form>
 
-    <div class="ver">Salary Calendar v3.8</div>
+    <div id="donePanel" style="display:none;text-align:center">
+      <div class="logo"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H5.2L4 17.2z"/><path d="M4 6l8 6 8-6"/></svg></div>
+      <h2>Check your email</h2>
+      <p class="muted sub">We sent a confirmation link to <b id="doneEmail"></b>. Open that email and tap the link, then come back here to log in.</p>
+      <button class="pri big" onclick="location.href='login.html'">Go to log in</button>
+      <p class="muted" style="margin-top:14px;font-size:14px">Didn't get it? Check your spam folder, or <a href="#" onclick="showForm();return false">try again</a>.</p>
+    </div>
+
+    <div class="ver">Salary Calendar v3.9</div>
   </div>
 </div>
 <script src="i18n.js?v=3.6"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="cloud.js?v=3.8"></script>
 <script src="auth.js?v=3.8"></script>
+<script>
+/* After a successful sign-up, auth.js shows a message in #msg.
+   Replace the form with a clear "check your email" panel instead. */
+(function(){
+  const msg=document.getElementById('msg');
+  function showForm(){
+    document.getElementById('aform').style.display='';
+    document.getElementById('donePanel').style.display='none';
+    document.getElementById('at').style.display='';
+    document.getElementById('as').style.display='';
+  }
+  window.showForm=showForm;
+  function showDone(){
+    const email=document.getElementById('e').value.trim();
+    document.getElementById('doneEmail').textContent=email;
+    document.getElementById('aform').style.display='none';
+    document.getElementById('at').style.display='none';
+    document.getElementById('as').style.display='none';
+    document.getElementById('donePanel').style.display='';
+  }
+  new MutationObserver(()=>{
+    if(/check your email|confirmation|confirm it/i.test(msg.textContent)) showDone();
+  }).observe(msg,{childList:true,characterData:true,subtree:true});
+})();
+</script>
 </body>
 </html>
