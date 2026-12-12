@@ -234,7 +234,7 @@ try{if(!sessionStorage.getItem('salarySess')){document.documentElement.style.dis
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 
-<script src="cloud.js?v=3.9"></script>
+<script src="cloud.js?v=3.10"></script>
 
 <script>
 
@@ -308,7 +308,8 @@ try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 
 S.adj=S.adj||{};S.actual=S.actual||{};
 
-/* sync state, kept in memory only: base = cloud version last loaded/saved; dirty = change not yet saved */
+/* sync state. base = cloud version this phone last loaded or saved; dirty = a change not yet uploaded.
+   The data is kept on the phone (per account) and uploaded to the cloud when online. */
 
 let META={base:0,dirty:false};
 
@@ -470,13 +471,23 @@ const EMPTY=()=>({salary:45000,insurance:3229,quota:10,allowance:0,tax:0,otherDe
 
 const hasLocalData=()=>Object.keys(S.days).length+Object.keys(S.bonus).length+Object.keys(S.adj).length+Object.keys(S.actual).length>0;
 
-/* data is kept only in the cloud: each change is sent about 1.2 s after the last one */
+/* keep the local copy of this account's data on the phone (works offline) */
+
+function writeCache(){
+
+if(UID)cloud.cacheSave(UID,{payload:S,version:META.base,dirty:META.dirty});
+
+}
+
+/* every change is saved on this phone first, then uploaded about 1.2 s after the last change */
 
 function save(){
 
 if(!READY){toast(t('Loading your data. Please wait.'));return}
 
 META.dirty=true;changeNo++;
+
+writeCache();
 
 clearTimeout(syncT);syncT=setTimeout(pushNow,1200);
 
@@ -486,7 +497,7 @@ async function pushNow(){
 
 if(!UID||!READY||syncing||!META.dirty)return;
 
-if(!navigator.onLine){toast(t('No internet. Change not saved yet.'));return}
+if(!navigator.onLine){toast(t('Offline. Changes are saved on this phone and will sync later.'));return}
 
 syncing=true;const sent=changeNo;let r;
 
@@ -496,11 +507,21 @@ syncing=false;
 
 if(r.conflict)return resolveConflict();
 
-if(r.error){toast(t('Not saved. Check your internet connection.'));return}
+if(r.error){
 
-META.base=r.version;META.dirty=changeNo!==sent;
+writeCache();
 
-toast(t('Saved online'));
+toast(t('Not synced yet. Saved on this phone.'));
+
+setTimeout(pushNow,15000); // try again shortly
+
+return;
+
+}
+
+META.base=r.version;META.dirty=changeNo!==sent;writeCache();
+
+toast(t('Synced'));
 
 }
 
@@ -512,11 +533,13 @@ if(!row){const r=await cloud.load(UID);if(r.error||!r.row){toast(t('No internet.
 
 const keepMine=confirm(t("Your salary data was also changed on another phone.\n\nOK = keep THIS phone's data and replace the cloud copy.\nCancel = use the cloud copy and discard this phone's unsaved changes."));
 
-if(keepMine){META.base=row.version;META.dirty=true;return pushNow()}
+if(keepMine){META.base=row.version;META.dirty=true;writeCache();return pushNow()}
 
 adopt(row);
 
 }
+
+/* use the cloud copy as the current data */
 
 function adopt(row){
 
@@ -524,23 +547,39 @@ S=Object.assign(EMPTY(),row.payload||{});S.adj=S.adj||{};S.actual=S.actual||{};
 
 META={base:row.version,dirty:false};READY=true;
 
+writeCache();
+
 go(view);render();
 
 }
 
-/* runs after sign-in: load the cloud copy; migrate any old copy left on this phone */
+/* runs after sign-in: show the local copy at once, then compare with the cloud */
 
 async function startSync(){
+
+const cache=UID?cloud.cacheLoad(UID):null;
+
+const legacy=(!cache&&hasLocalData())?S:null; // an old copy from before the local copy existed
+
+if(cache){
+
+S=Object.assign(EMPTY(),cache.payload||{});S.adj=S.adj||{};S.actual=S.actual||{};
+
+META={base:cache.version||0,dirty:!!cache.dirty};READY=true;go(view);render();
+
+}
 
 const r=await cloud.load(UID);
 
 if(r.error){
 
+console.error('salary load failed',r.error);
+
+if(cache){toast(t('Offline. Showing data saved on this phone.'));return}
+
 READY=false;
 
 const why=!navigator.onLine?t('No internet. Connect to load your salary data.'):t('Could not load your data: ')+(r.error.message||r.error.code||'unknown error');
-
-console.error('salary load failed',r.error);
 
 toast(why);
 
@@ -552,27 +591,37 @@ return;
 
 }
 
-const legacy=hasLocalData()?S:null; // S holds the old on-phone copy, if there was one
+cloud.purgeLocal(); // remove leftovers from old versions
 
-const cloudData=r.row?Object.assign(EMPTY(),r.row.payload||{}):null;
+const row=r.row;
 
-cloud.purgeLocal(); // the old copy is now in memory only
+if(!row){
 
-if(!r.row){
+if(legacy){S=legacy;META={base:0,dirty:true};READY=true;writeCache();go(view);render();return pushNow()}
 
-S=legacy||EMPTY();READY=true;META={base:0,dirty:false};
+if(cache){META={base:0,dirty:true};READY=true;writeCache();return pushNow()} // local copy has no cloud row yet: upload it
 
-if(legacy){META.dirty=true;return pushNow()}
-
-go(view);render();return;
+S=EMPTY();READY=true;META={base:0,dirty:false};writeCache();go(view);render();return;
 
 }
 
-if(!legacy||JSON.stringify(legacy)===JSON.stringify(cloudData))return adopt(r.row);
+if(legacy){
 
-READY=true; // S holds the old copy: ask which one to keep
+if(JSON.stringify(legacy)===JSON.stringify(Object.assign(EMPTY(),row.payload||{})))return adopt(row);
 
-return resolveConflict(r.row);
+S=legacy;META={base:0,dirty:true};READY=true; // S holds the old copy: ask which one to keep
+
+return resolveConflict(row);
+
+}
+
+if(!cache)return adopt(row);
+
+if(!META.dirty){if(row.version!==META.base)return adopt(row);go(view);render();return}
+
+if(row.version===META.base)return pushNow(); // only this phone changed: upload
+
+return resolveConflict(row); // both changed
 
 }
 
@@ -1028,11 +1077,27 @@ setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg.textContent=t('Saved.');
 
 /* ----- session (login pages: login.html, signup.html, recover.html) ----- */
 
-/* lock = hide the app (PIN can reopen it); log out = sign out of the cloud account too */
+/* lock = hide the app (PIN can reopen it); log out = upload pending changes, then sign out and clear the local copy */
 
 function lockApp(){try{sessionStorage.removeItem('salarySess')}catch(e){}location.replace('login.html')}
 
-async function logout(){try{await cloud.signOut()}catch(e){}lockApp()}
+async function logout(){
+
+if(META.dirty&&UID){
+
+if(navigator.onLine){clearTimeout(syncT);await pushNow()}
+
+if(META.dirty&&!confirm(t('Some changes are not uploaded yet. Log out anyway? They will be lost.')))return;
+
+}
+
+try{await cloud.signOut()}catch(e){}
+
+if(UID)cloud.cacheClearAll();
+
+lockApp();
+
+}
 
 const DELETE_URL='https://pwwcptdwdnxbspnfznqk.supabase.co/functions/v1/delete-account';
 
@@ -1047,7 +1112,7 @@ async function deleteAccount(){
     if(!res.ok) throw new Error('delete failed');
   }catch(e){toast('Could not delete. Check your connection and try again.');return}
   try{await cloud.signOut()}catch(e){}
-  try{cloud.purgeLocal()}catch(e){}
+  try{cloud.purgeLocal();cloud.cacheClearAll()}catch(e){}
   try{['salaryCalV1','salaryAccent','salaryTheme'].forEach(k=>localStorage.removeItem(k))}catch(e){}
   lockApp();
 }
@@ -1072,7 +1137,7 @@ let hiddenAt=0;
 
 document.addEventListener('visibilitychange',()=>{
 
-if(document.hidden)hiddenAt=Date.now();
+if(document.hidden){hiddenAt=Date.now();if(META.dirty)pushNow()} // upload pending changes when leaving the app
 
 else if(hiddenAt&&Date.now()-hiddenAt>60000)lockApp(); // lock after 1 minute in the background
 

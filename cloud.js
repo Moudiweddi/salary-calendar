@@ -1,4 +1,4 @@
-// cloud.js: connection to Supabase (accounts + cloud copy of the salary data). v3.7
+// cloud.js: connection to Supabase (accounts, cloud copy and local copy of the salary data). v3.10
 // Loaded after the Supabase library. The key below is the PUBLIC (publishable) key; row-level security protects the data.
 const SUPABASE_URL = 'https://pwwcptdwdnxbspnfznqk.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_mu_xlTvrzZ3yL5xSBuAORg_8ZPwd03o';
@@ -11,6 +11,18 @@ const OLD_KEYS = ['salaryCalV1', 'salaryCloudMeta', 'salaryPinV1', 'salaryAuthFa
 const AUTH_OLD_KEYS = ['salaryPinV1', 'salaryAuthFail', 'salaryAuthV1'];   // safe on login pages (salaryCalV1 is migrated by the app first)
 const cloud = {
   purgeLocal(keys = OLD_KEYS) { keys.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); },
+
+  // local copy of the data on this phone, one per account (used when there is no internet)
+  cacheLoad(uid) {
+    try { return JSON.parse(localStorage.getItem('salaryCache:' + uid) || 'null'); } catch (e) { return null; }
+  },
+  cacheSave(uid, obj) {
+    try { localStorage.setItem('salaryCache:' + uid, JSON.stringify(obj)); } catch (e) {}
+  },
+  cacheClearAll() {
+    try { Object.keys(localStorage).filter(k => k.startsWith('salaryCache:')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  },
+
   async session() {
     const { data } = await sb.auth.getSession();
     return data.session || null;
