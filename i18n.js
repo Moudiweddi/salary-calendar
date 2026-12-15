@@ -606,6 +606,10 @@ Object.assign(TR.zh,{"{d}d":"{d} 天","{h}h":"{h} 小時","Full day":"整天","H
 Object.assign(TR.fr,{"Please confirm your email first. Check your inbox.":"Confirmez d’abord votre e-mail. Consultez votre boîte de réception.","Too many attempts. Wait a few minutes and try again.":"Trop de tentatives. Attendez quelques minutes puis réessayez.","No internet connection. Try again when you are online.":"Pas de connexion internet. Réessayez une fois en ligne."});
 Object.assign(TR.ar,{"Please confirm your email first. Check your inbox.":"يرجى تأكيد بريدك الإلكتروني أولاً. تحقق من صندوق الوارد.","Too many attempts. Wait a few minutes and try again.":"محاولات كثيرة جداً. انتظر بضع دقائق ثم حاول مرة أخرى.","No internet connection. Try again when you are online.":"لا يوجد اتصال بالإنترنت. حاول مرة أخرى عند الاتصال."});
 Object.assign(TR.zh,{"Please confirm your email first. Check your inbox.":"請先確認你的電子郵件，並檢查收件匣。","Too many attempts. Wait a few minutes and try again.":"嘗試次數過多，請等幾分鐘後再試。","No internet connection. Try again when you are online.":"沒有網路連線，連線後請再試一次。"});
+// v3.9 additions: leave together with overtime on the same day
+Object.assign(TR.fr,{"Day type":"Type de journée","Leave (optional)":"Congé (facultatif)","No leave":"Aucun congé","Leave can be added to a normal day or a weekday overtime day.":"Un congé peut être ajouté à une journée normale ou à une journée avec heures supplémentaires en semaine."});
+Object.assign(TR.ar,{"Day type":"نوع اليوم","Leave (optional)":"إجازة (اختياري)","No leave":"بدون إجازة","Leave can be added to a normal day or a weekday overtime day.":"يمكن إضافة الإجازة ليوم عادي أو يوم عمل إضافي في أيام الأسبوع."});
+Object.assign(TR.zh,{"Day type":"日別","Leave (optional)":"請假（可選）","No leave":"不請假","Leave can be added to a normal day or a weekday overtime day.":"請假可加在一般上班日或平日加班日。"});
 function detectLang(){
   try{const s=localStorage.getItem('salaryLang');if(s&&LANGS[s])return s}catch(e){}
   for(const l of(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'en'])){const c=String(l).toLowerCase().slice(0,2);if(LANGS[c])return c}

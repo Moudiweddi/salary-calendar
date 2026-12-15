@@ -147,7 +147,20 @@ const leaveH=e=>{const v=parseFloat(e&&e.h);return v>0?Math.min(v,DAYH):DAYH};
 const fmtLeave=hrs=>{const d=Math.floor(hrs/DAYH+1e-9),r=Math.round((hrs-d*DAYH)*100)/100,p=[];if(d)p.push(t('{d}d',{d}));if(r)p.push(t('{h}h',{h:r}));return p.length?p.join(' '):t('{d}d',{d:0})};
 const hoursOf=e=>isLeave(e.t)?leaveH(e):(TYPES[e.t][2]?e.h:'');
 const showH=e=>{if(!e||!TYPES[e.t][2])return '';if(isLeave(e.t))return leaveH(e)<DAYH?leaveH(e)+'h':'';return e.h+'h'};
-function readH(ty,id){const v=parseFloat($(id).value);if(isLeave(ty))return v>0?Math.min(v,DAYH):DAYH;return TYPES[ty][2]?(v||0):0}
+/* v3.9: one day can hold a work part (overtime...) AND a leave part, for example 2 hours of personal leave plus overtime.
+   Stored as {t:'ot',h:2,l:{t:'personal',h:2}}. Leave only stays {t:'personal',h:2} exactly as before. */
+const partsOf=e=>{
+  if(!e)return[null,null];
+  if(isLeave(e.t))return[null,{t:e.t,h:e.h}];
+  return[{t:e.t,h:e.h},e.l&&isLeave(e.l.t)?{t:e.l.t,h:e.l.h}:null];
+};
+function mergeEntry(old,ty,hrs){          // add one entry to a day, combining overtime with leave when that makes sense
+  const [w,l]=partsOf(old);
+  if(isLeave(ty)){if(w&&w.t==='ot')return{t:'ot',h:w.h,l:{t:ty,h:hrs}};return{t:ty,h:hrs}}
+  if(ty==='ot'&&l)return{t:'ot',h:hrs,l};
+  return{t:ty,h:hrs};
+}
+function readH(ty,id){const el=$(id),v=el?parseFloat(el.value):NaN;if(isLeave(ty))return v>0?Math.min(v,DAYH):DAYH;return TYPES[ty][2]?(v||0):0}
 /* line icons (24px grid, 2px stroke). A type's icon key is the type key, so calendar, legend and editor stay in sync */
 const IC={
   ot:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -224,7 +237,7 @@ function qtUi(changed){                  // show the hours box (and the leave hi
 function quickAdd(){
   const k=$('qd').value,ty=$('qt').value;if(!k)return;
   const [yy,mm,dd]=k.split('-').map(Number);
-  S.days[k]={t:ty,h:readH(ty,'qh')};save();
+  S.days[k]=mergeEntry(S.days[k],ty,readH(ty,'qh'));save();
   let pm=mm,py=yy;if(dd>=26){pm++;if(pm>12){pm=1;py++}}
   Y=py;M=pm;render();toast('Saved {k}',{k});
 }
@@ -384,16 +397,19 @@ function monthCalc(y,m){
   let ot=0,hol=0,ded=0,lines=[],counts={annual:0,sick:0,personal:0};
   for(const dt of periodDays(y,m)){
     const k=K(dt.getFullYear(),dt.getMonth()+1,dt.getDate()), e=S.days[k]; if(!e)continue;
-    const dd=dimOf(dt.getFullYear(),dt.getMonth()+1);
-    const c=dayCalc(e,dd), wd=WD[dt.getDay()], mo=dt.getMonth()+1, dy=dt.getDate();
-    if(e.t==='ot'||e.t==='restwork')ot+=c.amt;
-    if(e.t==='holwork')hol+=c.amt;
-    if(c.ded)ded+=c.ded;
-    if(e.t in counts)counts[e.t]+=leaveH(e);       // hours
-    if(c.text)lines.push({label:`${mo}/${dy} (${wd})`,text:c.text,amt:c.amt||0,ded:c.ded||0});
+    const dd=dimOf(dt.getFullYear(),dt.getMonth()+1), wd=WD[dt.getDay()], mo=dt.getMonth()+1, dy=dt.getDate();
+    for(const p of partsOf(e)){            // a day may have a work part and a leave part
+      if(!p)continue;
+      const c=dayCalc(p,dd);
+      if(p.t==='ot'||p.t==='restwork')ot+=c.amt;
+      if(p.t==='holwork')hol+=c.amt;
+      if(c.ded)ded+=c.ded;
+      if(p.t in counts)counts[p.t]+=leaveH(p);       // hours
+      if(c.text)lines.push({label:`${mo}/${dy} (${wd})`,text:c.text,amt:c.amt||0,ded:c.ded||0});
+    }
   }
   let annual=0;
-  for(const k in S.days)if(k.startsWith(y+'-')&&S.days[k].t==='annual')annual+=leaveH(S.days[k]);   // hours
+  for(const k in S.days)if(k.startsWith(y+'-')){const lp=partsOf(S.days[k])[1];if(lp&&lp.t==='annual')annual+=leaveH(lp)}   // hours
   return{dim,rate:S.salary/dim/8,ot,hol,ded,lines,counts,annual,bonus:S.bonus[`${y}-${m}`]||0,adj:(S.adj[`${y}-${m}`]||[]).reduce((a,x)=>a+(+x.a||0),0)};
 }
 const netOf=c=>S.salary+(S.allowance||0)+c.ot+c.hol+c.bonus+c.adj-c.ded-S.insurance-(S.tax||0)-(S.otherDed||0);
@@ -455,10 +471,13 @@ function render(){
   for(let i=0;i<first;i++)h+='<div></div>';
   for(const dt of days){
     const k=K(dt.getFullYear(),dt.getMonth()+1,dt.getDate()), e=S.days[k], wd=dt.getDay();
-    const tt=e?TYPES[e.t]:null, sh=showH(e);
+    const pr=partsOf(e).filter(Boolean), both=pr.length===2;
+    const tt=pr.length?TYPES[pr[0].t]:null;               // colour of the main part
+    const sh=both?`${showH(pr[0])}+${leaveH(pr[1])}h`:(e?showH(e):'');
+    const icons=pr.filter(p=>TYPES[p.t][3]).map(p=>ic(p.t,both?11:13)).join('');
     const cls=['day',sel===k?'sel':'',(wd===0||wd===6)?'we':'',now.toDateString()===dt.toDateString()?'today':''].join(' ');
-    const lab=dt.toLocaleDateString(LOC(),{weekday:'long',month:'long',day:'numeric'})+(tt?', '+t(tt[0])+(sh?', '+sh:''):'');
-    h+=`<button class="${cls}" ${tt?`style="--c:${tt[1]}"`:''} data-k="${k}" aria-label="${esc(lab)}" aria-pressed="${sel===k}" onclick="pick('${k}')"><span class="dn">${dt.getDate()}</span>${tt&&tt[3]?`<span class="ic">${ic(e.t,13)}</span>`:''}${sh?`<small>${sh}</small>`:''}</button>`;
+    const lab=dt.toLocaleDateString(LOC(),{weekday:'long',month:'long',day:'numeric'})+(pr.length?', '+pr.map(p=>t(TYPES[p.t][0])+(showH(p)?', '+showH(p):'')).join(' + '):'');
+    h+=`<button class="${cls}" ${tt?`style="--c:${tt[1]}"`:''} data-k="${k}" aria-label="${esc(lab)}" aria-pressed="${sel===k}" onclick="pick('${k}')"><span class="dn">${dt.getDate()}</span>${icons?`<span class="ic${both?' two':''}">${icons}</span>`:''}${sh?`<small>${sh}</small>`:''}</button>`;
   }
   $('grid').innerHTML=h;
   $('legend').innerHTML=Object.entries(TYPES).filter(([k,v])=>v[3]).map(([k,v])=>`<span><b class="ic">${ic(k,14)}</b>${v[0]}</span>`).join('');
@@ -478,30 +497,45 @@ function render(){
 function renderEditor(){
   const box=$('editor');
   if(!sel){box.innerHTML='<h2>Select a day</h2><p class="muted">Tap a day to mark overtime, rest-day work, leave or a holiday.</p>';return}
-  const e=S.days[sel]||{t:'work',h:0};
-  const opts=Object.entries(TYPES).map(([k,v])=>`<option value="${k}"${k===e.t?' selected':''}>${v[0]}</option>`).join('');
+  const [pw,pl]=partsOf(S.days[sel]), wsel=pw?pw.t:'work', lsel=pl?pl.t:'none';
+  const wopts=Object.entries(TYPES).filter(([k])=>!isLeave(k)).map(([k,v])=>`<option value="${k}"${k===wsel?' selected':''}>${v[0]}</option>`).join('');
+  const lopts=`<option value="none">${t('No leave')}</option>`+['annual','sick','personal'].map(k=>`<option value="${k}"${k===lsel?' selected':''}>${TYPES[k][0]}</option>`).join('');
   const [ey,em,ed_]=sel.split('-').map(Number),longD=new Date(ey,em-1,ed_).toLocaleDateString(LOC(),{weekday:'long',month:'long',day:'numeric',year:'numeric'});
   box.innerHTML=`<div class="grab"></div><h2 id="edT">${longD}</h2>
-    <div class="row"><select id="ty" onchange="renderHours()">${opts}</select><span id="hw"></span></div>
+    <p class="muted edl">${t('Day type')}</p>
+    <div class="row"><select id="ty" onchange="edTy()">${wopts}</select><span id="hw"></span></div>
+    <p class="muted edl">${t('Leave (optional)')}</p>
+    <div class="row"><select id="lt" onchange="leaveHours()">${lopts}</select><span id="lw"></span></div>
     <div class="row" id="hc"></div>
+    <p class="muted" id="lnote"></p>
     <div class="row"><button class="pri" onclick="apply()">Save day</button><button onclick="clearDay()">Clear</button><button onclick="closeEd(true)">Close</button></div>`;
-  renderHours();
+  edTy();
 }
-function renderHours(){
-  const ty=$('ty').value, e=S.days[sel]||{h:1}, hc=$('hc');
-  if(!TYPES[ty][2]){$('hw').innerHTML='';hc.innerHTML='';return}
-  if(isLeave(ty)){                       // leave: 0.5 to 8 hours, quick buttons for the usual amounts
-    const v=(S.days[sel]&&S.days[sel].t===ty)?leaveH(S.days[sel]):DAYH;
-    $('hw').innerHTML=`<label class="muted">${t('Hours (8 = full day)')} <input id="hh" type="number" inputmode="decimal" step="0.5" min="0.5" max="8" value="${v}" style="width:80px"></label>`;
-    hc.innerHTML=[1,2,4,8].map(n=>`<button type="button" class="hb" onclick="$('hh').value=${n}">${n===8?t('Full day'):t('{h}h',{h:n})}</button>`).join('');
-    return;
-  }
-  hc.innerHTML='';
-  $('hw').innerHTML=`<label class="muted">${t('Hours')} <input id="hh" type="number" inputmode="decimal" step="0.5" min="0" max="16" value="${e.h||1}" style="width:80px"></label>`;
+function edTy(){                          // the day type changed
+  const ty=$('ty').value, can=ty==='work'||ty==='ot', lt=$('lt');
+  lt.disabled=!can; if(!can)lt.value='none';
+  $('lnote').textContent=can?'':t('Leave can be added to a normal day or a weekday overtime day.');
+  workHours(); leaveHours();
+}
+function workHours(){                     // hours box for overtime, rest-day work and holiday work
+  const ty=$('ty').value, pw=partsOf(S.days[sel])[0], cur=$('hh')?parseFloat($('hh').value):NaN;
+  if(!TYPES[ty][2]){$('hw').innerHTML='';return}
+  const v=cur>=0?cur:(pw&&pw.t===ty&&pw.h?pw.h:1);
+  $('hw').innerHTML=`<label class="muted">${t('Hours')} <input id="hh" type="number" inputmode="decimal" step="0.5" min="0" max="16" value="${v}" style="width:80px"></label>`;
+}
+function leaveHours(){                    // hours box and quick buttons for the leave part (0.5 to 8 hours)
+  const lt=$('lt').value, pl=partsOf(S.days[sel])[1], cur=$('lh')?parseFloat($('lh').value):NaN, hc=$('hc');
+  if(lt==='none'){$('lw').innerHTML='';hc.innerHTML='';return}
+  const v=cur>0?cur:(pl&&pl.t===lt?leaveH(pl):DAYH);
+  $('lw').innerHTML=`<label class="muted">${t('Hours (8 = full day)')} <input id="lh" type="number" inputmode="decimal" step="0.5" min="0.5" max="8" value="${v}" style="width:80px"></label>`;
+  hc.innerHTML=[1,2,4,8].map(n=>`<button type="button" class="hb" onclick="$('lh').value=${n}">${n===8?t('Full day'):t('{h}h',{h:n})}</button>`).join('');
 }
 function apply(){
-  const ty=$('ty').value;
-  if(ty==='work')delete S.days[sel]; else S.days[sel]={t:ty,h:readH(ty,'hh')};
+  const ty=$('ty').value, lt=$('lt').value;
+  const w=ty==='work'?null:{t:ty,h:readH(ty,'hh')};
+  const l=(lt!=='none'&&(ty==='work'||ty==='ot'))?{t:lt,h:readH(lt,'lh')}:null;
+  const e=w&&l?{...w,l}:(w||l);           // leave only keeps the same shape as before
+  if(e)S.days[sel]=e; else delete S.days[sel];
   save(); const k=sel; sel=null; closeEd(true); render(); toast('Saved {k}',{k});
 }
 function clearDay(){delete S.days[sel];save();sel=null;closeEd(true);render();toast('Day cleared')}
@@ -564,8 +598,9 @@ async function exportXlsx(){
     const rows=[['Date','Weekday','Type','Hours','Hourly rate','Amount added','Amount deducted','Calculation']];
     for(const dt of periodDays(y,m)){
       const k=K(dt.getFullYear(),dt.getMonth()+1,dt.getDate()), e=S.days[k]; if(!e)continue;
-      const dd=dimOf(dt.getFullYear(),dt.getMonth()+1), x=dayCalc(e,dd);
-      rows.push([k,WD[dt.getDay()],TYPES[e.t][0],hoursOf(e),r2(S.salary/dd/8),r2(x.amt||0),r2(x.ded||0),x.text||'']);
+      const dd=dimOf(dt.getFullYear(),dt.getMonth()+1);
+      for(const p of partsOf(e)){if(!p)continue;const x=dayCalc(p,dd);
+        rows.push([k,WD[dt.getDay()],TYPES[p.t][0],hoursOf(p),r2(S.salary/dd/8),r2(x.amt||0),r2(x.ded||0),x.text||'']);}
     }
     rows.push([],['Month totals'],['Base (incl. meal)',S.salary],['Overtime',r2(c.ot)],['Holiday work',r2(c.hol)],['Performance bonus',c.bonus],['Leave deduction',r2(c.ded)],['Insurance',S.insurance],['Estimated take-home',r2(net)]);
     const ws=XLSX.utils.aoa_to_sheet(tr(rows));
