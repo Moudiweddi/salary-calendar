@@ -51,3 +51,8 @@
 
 .sh{font-size:14px;margin:var(--s1) 0 var(--s3)}
 .sep{border:0;height:1px;background:var(--line);margin:var(--s5) 0}
+
+/* v3.9: keep me signed in */
+.keep{display:flex;align-items:center;gap:var(--s3);min-height:44px;margin:var(--s1) 2px 0;font-size:14px;font-weight:500;cursor:pointer}
+.keep input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;padding:0;margin:0;accent-color:var(--primary)}
+.keephint{text-align:start;margin:0 2px var(--s3);font-size:12.5px}

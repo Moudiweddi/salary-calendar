@@ -1,4 +1,4 @@
-// auth.js: login, sign-up, password reset and security pages. v3.8
+// auth.js: login, sign-up, password reset and security pages. v3.9
 // Accounts and data live in Supabase (cloud.js). Nothing about the account is kept on the phone.
 let BOX = 'msg', BTN = 'go', recovering = false;
 const $ = id => document.getElementById(id);
@@ -20,7 +20,7 @@ const pwCheck = () => val('p').length < 6 ? t('Password needs at least 6 charact
 function enter() {
   try { sessionStorage.setItem('salarySess', '1'); } catch (e) {}
   err(t('Welcome! Opening your calendar…'), true);
-  setTimeout(() => location.replace('index.html?v=3.8'), 350);
+  setTimeout(() => location.replace('index.html?v=3.9'), 350);
 }
 
 /* ----- page actions ----- */
@@ -28,6 +28,7 @@ async function doSignup() {
   const name = val('u').trim(), email = val('e').trim();
   const bad = !name ? t('Enter your name.') : !emailOk(email) ? t('Enter a valid email address.') : pwCheck();
   if (bad) return err(bad);
+  cloud.setKeep(false); cloud.wipeSaved();   // a brand-new account starts with the stricter default
   const { data, error } = await cloud.signUp(email, val('p'), name);
   if (error) return err(error.message);
   if (!data.session) return err(t('Account created. Check your email to confirm it, then log in.'), true);
@@ -36,8 +37,11 @@ async function doSignup() {
 async function doLogin() {
   const email = val('u').trim();
   if (!emailOk(email)) return err(t('Enter a valid email address.'));
+  const want = !!($('keep') && $('keep').checked), was = cloud.keep();
+  cloud.setKeep(want);                       // decides where the login is saved (this phone or this session only)
   const { error } = await cloud.signIn(email, val('p'));
-  if (error) return err(t('Wrong email or password.'));
+  if (error) { cloud.setKeep(was); return err(t('Wrong email or password.')); }
+  if (!want) cloud.wipeSaved();              // not keeping: remove any older saved login or data copy
   enter();
 }
 async function doRecover() {
@@ -82,7 +86,7 @@ function wire(form, box, btn, fn) {
     busy(false);
   });
 }
-if (PAGE === 'login') wire($('aform'), 'msg', 'go', doLogin);
+if (PAGE === 'login') { wire($('aform'), 'msg', 'go', doLogin); if ($('keep')) $('keep').checked = cloud.keep(); }
 else if (PAGE === 'signup') wire($('aform'), 'msg', 'go', doSignup);
 else if (PAGE === 'recover') {
   wire($('aform'), 'msg', 'go', () => recovering ? doReset() : doRecover());
